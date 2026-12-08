@@ -1929,12 +1929,25 @@ if(M){buildCloudSprites();resize();reset('rock',212,0);showMenu();$('best').text
 
   async function startPlay(){
     await dismiss();
+    if (q.get('lang') === 'en') await setLangEN();
     if (btn(/Infinity/i).length) { btn(/Infinity/i)[0].click(); await wait(1400); }
     const tip = document.getElementById('tip'); if (tip) tip.style.opacity = 0;
     await wait(700);
   }
 
   const inGameOver = () => btn(/Restart/i).length > 0;
+
+  async function setLangEN(){
+    const s = [...document.querySelectorAll('button')]
+      .find(b => b.offsetParent && /^(Settings|설정)$/.test(b.textContent.trim()));
+    if (!s) return;
+    s.click(); await wait(600);
+    const tog = [...document.querySelectorAll('button.tog')].find(b => /언어|Language/.test(b.textContent));
+    if (tog && /한국어/.test(tog.textContent)) { tog.click(); await wait(600); }
+    const back = [...document.querySelectorAll('button')]
+      .find(b => b.offsetParent && /←\s*(돌아가기|Back)/.test(b.textContent));
+    if (back) { back.click(); await wait(600); }
+  }
 
   async function drop(i, aimX){
     const g = geom();
