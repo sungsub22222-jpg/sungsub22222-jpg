@@ -1925,10 +1925,12 @@ if(M){buildCloudSprites();resize();reset('rock',212,0);showMenu();$('best').text
     }
   }
 
+  const menuOpen = () => { const ov = document.getElementById('ov'); return !!ov && !ov.classList.contains('hide'); };
+
   async function startPlay(){
     await dismiss();
-    if (btn(/Infinity/i).length) { btn(/Infinity/i)[0].click(); await wait(800); }
-    if (btn(/Play level/i).length) { btn(/Play level/i)[0].click(); await wait(800); }
+    if (menuOpen() && btn(/Infinity/i).length) { btn(/Infinity/i)[0].click(); await wait(900); }
+    if (menuOpen() && btn(/Play level/i).length) { btn(/Play level/i)[0].click(); await wait(900); }
     const tip = document.getElementById('tip'); if (tip) tip.style.opacity = 0;
     await wait(700);
   }
