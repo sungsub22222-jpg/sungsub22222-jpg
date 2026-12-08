@@ -1963,6 +1963,7 @@ if(M){buildCloudSprites();resize();reset('rock',212,0);showMenu();$('best').text
 
   (async () => {
     await wait(1200);
+    if (q.get('menu') === '1') { await dismiss(); window.__capDone = true; return; }
     await startPlay();
     let made = 0, restarts = 0;
     for (let k = 0; k < DROPS; k++){
