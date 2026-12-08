@@ -1880,26 +1880,27 @@ if(M){buildCloudSprites();resize();reset('rock',212,0);showMenu();$('best').text
 }
 </script>
 <script>
-/* Poki 제출용 스크린샷 촬영 드라이버 (임시 파일, 촬영 후 삭제) */
+/* Poki 제출용 스크린샷 촬영 드라이버 v2 (임시 파일, 촬영 후 삭제) */
 (function(){
   const q = new URLSearchParams(location.search);
   const DROPS = +(q.get('drops') || 0);
   const HOLDEND = q.get('hold') === '1';
+  const SETTLE = +(q.get('settle') || 2100);
+  const AIM = +(q.get('aim') || 200);
+  const JIT = +(q.get('jit') || 0);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const cv = () => document.getElementById('cv');
+  const log = [];
 
   function geom(){
     const r = cv().getBoundingClientRect();
-    const scale = r.width / 400;              // W = 400 게임 단위
+    const scale = r.width / 400;
     const viewH = r.height / scale;
     const trayH = Math.min(150, Math.max(105, viewH * 0.19));
     const trayTop = viewH - trayH;
     return {
       r, scale,
-      slot: i => ({
-        x: r.left + (i + 0.5) * r.width / 5,
-        y: r.top + (trayTop + trayH * 0.56) * scale
-      }),
+      slot: i => ({ x: r.left + (i + 0.5) * r.width / 5, y: r.top + (trayTop + trayH * 0.56) * scale }),
       cx: gx => r.left + gx * scale
     };
   }
@@ -1913,64 +1914,63 @@ if(M){buildCloudSprites();resize();reset('rock',212,0);showMenu();$('best').text
     }));
   }
 
-  function menuOpen(){
-    const ov = document.getElementById('ov');
-    return ov && !ov.classList.contains('hide');
-  }
+  const btn = re => [...document.querySelectorAll('button')]
+    .filter(b => b.offsetParent && re.test(b.textContent));
 
-  async function startPlay(){
-    // 출석/팝업 카드 닫기
+  async function dismiss(){
     for (let k = 0; k < 3; k++){
-      const b = [...document.querySelectorAll('button')]
-        .find(x => x.offsetParent && /받기|Claim/i.test(x.textContent));
+      const b = btn(/받기|Claim/i)[0];
       if (!b) break;
       b.click(); await wait(500);
     }
-    if (menuOpen()){
-      const inf = [...document.querySelectorAll('button')]
-        .find(b => b.offsetParent && /Infinity/i.test(b.textContent));
-      if (inf) { inf.click(); await wait(700); }
-    }
-    if (menuOpen()){
-      const p = [...document.querySelectorAll('button')]
-        .find(b => b.offsetParent && /Play level|Start/i.test(b.textContent));
-      if (p) { p.click(); await wait(700); }
-    }
-    // 튜토리얼 팁 숨기기
-    const tip = document.getElementById('tip'); if (tip) tip.style.opacity = 0;
-    await wait(600);
   }
 
-  async function drop(i, aimGameX){
+  async function startPlay(){
+    await dismiss();
+    if (btn(/Infinity/i).length) { btn(/Infinity/i)[0].click(); await wait(800); }
+    if (btn(/Play level/i).length) { btn(/Play level/i)[0].click(); await wait(800); }
+    const tip = document.getElementById('tip'); if (tip) tip.style.opacity = 0;
+    await wait(700);
+  }
+
+  const inGameOver = () => btn(/Restart/i).length > 0;
+
+  async function drop(i, aimX){
     const g = geom();
     const s = g.slot(i);
-    const aimX = g.cx(aimGameX);
-    pe('pointerdown', s.x, s.y);           await wait(70);
-    pe('pointermove', s.x, s.y - 26);      await wait(40);
-    pe('pointermove', s.x, s.y - 80);      await wait(40);
-    pe('pointermove', aimX, s.y - 150);    await wait(60);
-    pe('pointerup',   aimX, s.y - 150);
-    await wait(1250);
+    const ax = g.cx(aimX);
+    pe('pointerdown', s.x, s.y);            await wait(80);
+    pe('pointermove', s.x, s.y - 26);       await wait(50);
+    pe('pointermove', s.x, s.y - 80);       await wait(50);
+    pe('pointermove', ax, s.y - 150);       await wait(60);
+    pe('pointerup',   ax, s.y - 150);
   }
 
   (async () => {
     await wait(1200);
     await startPlay();
-    const aims = [200, 196, 205, 199, 203, 197, 204, 198, 201, 196, 205, 200, 197, 203, 199, 202];
+    let made = 0, restarts = 0;
     for (let k = 0; k < DROPS; k++){
-      await drop(2, aims[k % aims.length]);
-      await wait(350);
+      let attempt = 0;
+      while (inGameOver() && attempt < 3){
+        btn(/Restart/i)[0].click(); restarts++; await wait(1200); attempt++;
+      }
+      const aimX = AIM + (JIT ? ((k % 3) - 1) * JIT : 0);
+      await drop(2, aimX);
+      await wait(SETTLE);
+      made++;
+      log.push(k);
     }
     if (HOLDEND){
-      // 마지막: 돌 하나를 집어 조준 중인 상태로 멈춤
+      while (inGameOver()){ btn(/Restart/i)[0].click(); restarts++; await wait(1200); }
       const g = geom(); const s = g.slot(2);
-      pe('pointerdown', s.x, s.y);         await wait(80);
-      pe('pointermove', s.x, s.y - 30);    await wait(60);
-      pe('pointermove', g.cx(205), s.y - 170); await wait(60);
-      pe('pointermove', g.cx(206), s.y - 200); await wait(60);
+      pe('pointerdown', s.x, s.y);               await wait(90);
+      pe('pointermove', s.x, s.y - 30);          await wait(70);
+      pe('pointermove', g.cx(AIM + 6), s.y - 170); await wait(70);
+      pe('pointermove', g.cx(AIM + 8), s.y - 205); await wait(70);
     }
     window.__capDone = true;
-    console.log('capture done');
+    window.__capLog = { made, restarts };
   })();
 })();
 
